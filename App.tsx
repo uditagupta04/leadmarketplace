@@ -27,8 +27,12 @@ export default function App() {
     setLastPurchase(null);
   };
 
-  const handlePurchaseSuccess = (record: PurchaseRecord) => {
+  // Updated to accept new credit balance from backend
+  const handlePurchaseSuccess = (record: PurchaseRecord, newCredits: number) => {
     setLastPurchase(record);
+    if (user) {
+      setUser({ ...user, credits: newCredits });
+    }
     setView('LEAD_SUCCESS');
   };
 
@@ -44,7 +48,7 @@ export default function App() {
         onLogout={handleLogout} 
       />
 
-      {/* Main Content Area (Simulating <Slot> or {children}) */}
+      {/* Main Content Area */}
       <main className="flex-grow">
         
         {view === 'HOME' && (

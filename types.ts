@@ -8,7 +8,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  serviceTypes: ServiceType[]; // Changed to Array for multi-select
+  serviceTypes: ServiceType[];
+  credits: number; // New field for credit system
   ghlSubAccountId?: string;
   isNewAccount: boolean;
 }
@@ -36,5 +37,4 @@ export interface PurchaseRecord {
   generatedFormUrl: string;
 }
 
-// Added 'HOME' to support the new Landing Page
 export type ViewState = 'HOME' | 'LOGIN' | 'MARKETPLACE' | 'MY_LEADS' | 'LEAD_SUCCESS';

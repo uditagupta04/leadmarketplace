@@ -72,7 +72,8 @@ class MockBackendService {
           id: `u-${Date.now()}`,
           name,
           email,
-          serviceTypes, // Store array
+          serviceTypes, 
+          credits: 5, // Default 5 credits for everyone in this mock (New User Bonus)
           isNewAccount: !isExisting,
           ghlSubAccountId: `ghl-${Math.floor(Math.random() * 10000)}`
         });
@@ -85,16 +86,8 @@ class MockBackendService {
     return new Promise((resolve) => {
       setTimeout(() => {
         const available = this.leads.filter(lead => {
-            // 1. Is this lead relevant to ANY of their services?
             const isRelevant = lead.category.some(cat => user.serviceTypes.includes(cat));
-            
-            // 2. Has it already been bought by someone of THIS SAME service type?
-            // If I am a Plumber, I shouldn't see leads bought by Plumbers.
-            // If I am Plumber AND Electrician, I shouldn't see leads bought by Plumbers OR Electricians (depending on lead category).
-            
-            // Check if any of the lead's categories that match the user's skills have already been purchased.
             const isTakenByCompetitor = lead.purchasedByServiceTypes.some(takenCat => user.serviceTypes.includes(takenCat));
-            
             return isRelevant && !isTakenByCompetitor;
         });
         resolve(available);
@@ -107,9 +100,18 @@ class MockBackendService {
   }
 
   // Purchase Logic
-  async purchaseLead(user: User, leadId: string): Promise<PurchaseRecord> {
+  // Returns Record AND Updated Credits
+  async purchaseLead(user: User, leadId: string): Promise<{ record: PurchaseRecord, updatedCredits: number }> {
+    const LEAD_COST = 2;
+
     return new Promise((resolve, reject) => {
       setTimeout(() => {
+        // 1. Check Credits
+        if (user.credits < LEAD_COST) {
+          reject("Insufficient credits. Please recharge your wallet.");
+          return;
+        }
+
         const leadIndex = this.leads.findIndex(l => l.id === leadId);
         if (leadIndex === -1) {
             reject("Lead not found");
@@ -117,34 +119,34 @@ class MockBackendService {
         }
 
         const lead = this.leads[leadIndex];
-
-        // Double check availability (concurrency simulation)
         const isTakenByCompetitor = lead.purchasedByServiceTypes.some(takenCat => user.serviceTypes.includes(takenCat));
         if (isTakenByCompetitor) {
             reject("This lead was just purchased by another provider.");
             return;
         }
 
-        // Update central lead state
-        // We mark the lead as purchased for ALL categories that the user possesses which are relevant to the lead.
+        // 2. Process Purchase
         const relevantCategories = lead.category.filter(cat => user.serviceTypes.includes(cat));
         lead.purchasedByServiceTypes.push(...relevantCategories);
-        
-        // Simulate GHL Opportunity Creation
-        console.log(`[GHL Integration] Creating Opportunity for Lead ${lead.clientName} under Subaccount ${user.ghlSubAccountId}`);
         
         const newRecord: PurchaseRecord = {
             id: `purchase-${Date.now()}`,
             leadId: lead.id,
             userId: user.id,
             purchasedAt: new Date().toISOString(),
-            leadSnapshot: { ...lead }, // Snapshot details
+            leadSnapshot: { ...lead },
             ghlOpportunityId: `opp-${Math.floor(Math.random() * 100000)}`,
             generatedFormUrl: `https://forms.leadmarket.com/intake/${user.ghlSubAccountId}/${lead.id}`
         };
 
         this.purchases.push(newRecord);
-        resolve(newRecord);
+        
+        // 3. Deduct Credits
+        const updatedCredits = user.credits - LEAD_COST;
+        
+        console.log(`[Transaction] User ${user.email} spent ${LEAD_COST} credits. New Balance: ${updatedCredits}`);
+        
+        resolve({ record: newRecord, updatedCredits });
       }, 1000);
     });
   }

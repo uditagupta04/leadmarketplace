@@ -42,9 +42,13 @@ export default function Header({ user, currentView, onNavigate, onLogout }: Head
           {user ? (
             <>
               <div className="text-right hidden sm:block">
-                <div className="text-sm font-semibold text-gray-900">{user.name}</div>
+                <div className="flex items-center justify-end gap-2 mb-0.5">
+                   <div className="text-sm font-semibold text-gray-900">{user.name}</div>
+                   <div className="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-bold border border-blue-200">
+                     {user.credits} Credits
+                   </div>
+                </div>
                 <div className="text-xs text-gray-500 flex items-center justify-end gap-1">
-                  <span className="w-2 h-2 rounded-full bg-green-500"></span>
                   <span className="max-w-[150px] truncate">{user.serviceTypes.join(', ')}</span>
                 </div>
               </div>
