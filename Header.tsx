@@ -45,7 +45,7 @@ export default function Header({ user, currentView, onNavigate, onLogout }: Head
                 <div className="text-sm font-semibold text-gray-900">{user.name}</div>
                 <div className="text-xs text-gray-500 flex items-center justify-end gap-1">
                   <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                  {user.serviceType}
+                  <span className="max-w-[150px] truncate">{user.serviceTypes.join(', ')}</span>
                 </div>
               </div>
               <button 

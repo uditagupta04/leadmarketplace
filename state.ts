@@ -46,7 +46,7 @@ const MOCK_LEADS: Lead[] = [
     description: 'Need smooth finish plastering for a 15x20 living room. Walls are currently stripped.',
     budget: '$1,200',
     postedAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-    category: [ServiceType.PLASTERER, ServiceType.PAINTER],
+    category: [ServiceType.PLASTERER],
     purchasedByServiceTypes: [],
     clientName: 'David Brown',
     clientPhone: '(555) 333-2222'
@@ -60,24 +60,19 @@ class MockBackendService {
   private purchases: PurchaseRecord[] = [];
   
   // Login / Sync Logic
-  async login(email: string, name: string, serviceType: ServiceType): Promise<User> {
+  async login(email: string, name: string, serviceTypes: ServiceType[]): Promise<User> {
     return new Promise((resolve) => {
       setTimeout(() => {
         // Simulate checking existing GHL subaccounts
         const isExisting = Math.random() > 0.7; // 30% chance they exist in "Old System"
         
-        console.log(`[Backend] Syncing user ${email}...`);
-        if (isExisting) {
-            console.log(`[Backend] Found existing subaccount in GHL. Syncing...`);
-        } else {
-            console.log(`[Backend] Creating new subaccount in GHL...`);
-        }
-
+        console.log(`[Backend] Syncing user ${email} with services: ${serviceTypes.join(', ')}...`);
+        
         resolve({
           id: `u-${Date.now()}`,
           name,
           email,
-          serviceType,
+          serviceTypes, // Store array
           isNewAccount: !isExisting,
           ghlSubAccountId: `ghl-${Math.floor(Math.random() * 10000)}`
         });
@@ -90,11 +85,15 @@ class MockBackendService {
     return new Promise((resolve) => {
       setTimeout(() => {
         const available = this.leads.filter(lead => {
-            // 1. Is this lead relevant to their service?
-            const isRelevant = lead.category.includes(user.serviceType);
+            // 1. Is this lead relevant to ANY of their services?
+            const isRelevant = lead.category.some(cat => user.serviceTypes.includes(cat));
             
             // 2. Has it already been bought by someone of THIS SAME service type?
-            const isTakenByCompetitor = lead.purchasedByServiceTypes.includes(user.serviceType);
+            // If I am a Plumber, I shouldn't see leads bought by Plumbers.
+            // If I am Plumber AND Electrician, I shouldn't see leads bought by Plumbers OR Electricians (depending on lead category).
+            
+            // Check if any of the lead's categories that match the user's skills have already been purchased.
+            const isTakenByCompetitor = lead.purchasedByServiceTypes.some(takenCat => user.serviceTypes.includes(takenCat));
             
             return isRelevant && !isTakenByCompetitor;
         });
@@ -120,13 +119,16 @@ class MockBackendService {
         const lead = this.leads[leadIndex];
 
         // Double check availability (concurrency simulation)
-        if (lead.purchasedByServiceTypes.includes(user.serviceType)) {
+        const isTakenByCompetitor = lead.purchasedByServiceTypes.some(takenCat => user.serviceTypes.includes(takenCat));
+        if (isTakenByCompetitor) {
             reject("This lead was just purchased by another provider.");
             return;
         }
 
         // Update central lead state
-        lead.purchasedByServiceTypes.push(user.serviceType);
+        // We mark the lead as purchased for ALL categories that the user possesses which are relevant to the lead.
+        const relevantCategories = lead.category.filter(cat => user.serviceTypes.includes(cat));
+        lead.purchasedByServiceTypes.push(...relevantCategories);
         
         // Simulate GHL Opportunity Creation
         console.log(`[GHL Integration] Creating Opportunity for Lead ${lead.clientName} under Subaccount ${user.ghlSubAccountId}`);

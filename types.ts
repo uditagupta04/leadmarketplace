@@ -1,17 +1,14 @@
 export enum ServiceType {
   PLUMBER = 'Plumber',
   ELECTRICIAN = 'Electrician',
-  PLASTERER = 'Plasterer',
-  HVAC = 'HVAC',
-  LOCKSMITH = 'Locksmith',
-  PAINTER = 'Painter'
+  PLASTERER = 'Plasterer'
 }
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  serviceType: ServiceType;
+  serviceTypes: ServiceType[]; // Changed to Array for multi-select
   ghlSubAccountId?: string;
   isNewAccount: boolean;
 }

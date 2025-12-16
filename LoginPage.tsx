@@ -1,21 +1,36 @@
 import React, { useState } from 'react';
 import { User, ServiceType } from './types';
 import { api } from './state';
+import * as Icons from './Icons';
 
 export default function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    serviceType: ServiceType.PLUMBER // Default
+    serviceTypes: [] as ServiceType[] // Changed to array
   });
+
+  const toggleServiceType = (type: ServiceType) => {
+    setFormData(prev => {
+      if (prev.serviceTypes.includes(type)) {
+        return { ...prev, serviceTypes: prev.serviceTypes.filter(t => t !== type) };
+      } else {
+        return { ...prev, serviceTypes: [...prev.serviceTypes, type] };
+      }
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.serviceTypes.length === 0) {
+      alert("Please select at least one service category.");
+      return;
+    }
     setLoading(true);
     try {
       // Simulate backend call
-      const user = await api.login(formData.email, formData.name, formData.serviceType);
+      const user = await api.login(formData.email, formData.name, formData.serviceTypes);
       onLogin(user);
     } catch (err) {
       console.error(err);
@@ -39,7 +54,7 @@ export default function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
             <input 
               required
               type="text" 
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
               placeholder="e.g. John Doe"
               value={formData.name}
               onChange={e => setFormData({...formData, name: e.target.value})}
@@ -51,7 +66,7 @@ export default function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
             <input 
               required
               type="email" 
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
               placeholder="john@plumbing.com"
               value={formData.email}
               onChange={e => setFormData({...formData, email: e.target.value})}
@@ -59,28 +74,41 @@ export default function LoginPage({ onLogin }: { onLogin: (u: User) => void }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Service Category</label>
-            <div className="relative">
-              <select 
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white"
-                value={formData.serviceType}
-                onChange={e => setFormData({...formData, serviceType: e.target.value as ServiceType})}
-              >
-                {Object.values(ServiceType).map(type => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-gray-500">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-              </div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Service Categories</label>
+            <p className="text-xs text-gray-500 mb-3">Select all that apply to your business.</p>
+            <div className="space-y-2">
+              {Object.values(ServiceType).map((type) => {
+                const isSelected = formData.serviceTypes.includes(type);
+                return (
+                  <div 
+                    key={type}
+                    onClick={() => toggleServiceType(type)}
+                    className={`
+                      cursor-pointer w-full px-4 py-3 rounded-lg border flex items-center justify-between transition-all
+                      ${isSelected 
+                        ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm' 
+                        : 'bg-white border-gray-300 text-gray-700 hover:border-gray-400'
+                      }
+                    `}
+                  >
+                    <span className="font-medium">{type}</span>
+                    <div className={`
+                      w-5 h-5 rounded border flex items-center justify-center transition-colors
+                      ${isSelected ? 'bg-blue-600 border-blue-600' : 'bg-white border-gray-300'}
+                    `}>
+                      {isSelected && <Icons.Check />}
+                      {!isSelected && <span className="w-5 h-5"></span>}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <p className="text-xs text-gray-400 mt-1">This determines which leads you can see.</p>
           </div>
 
           <button 
             disabled={loading}
             type="submit" 
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center mt-4"
           >
             {loading ? (
               <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>

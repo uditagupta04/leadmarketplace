@@ -33,7 +33,7 @@ export default function MarketplacePage({ user, onPurchase }: { user: User, onPu
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[60vh]">
       <div className="mb-8">
         <h2 className="text-3xl font-bold text-gray-900">Available Leads</h2>
-        <p className="text-gray-500 mt-1">Fresh opportunities matching your <strong>{user.serviceType}</strong> profile.</p>
+        <p className="text-gray-500 mt-1">Fresh opportunities matching your <strong>{user.serviceTypes.join(', ')}</strong> profile.</p>
       </div>
 
       {leads.length === 0 ? (
@@ -65,6 +65,12 @@ export default function MarketplacePage({ user, onPurchase }: { user: User, onPu
                   <div className="flex items-center gap-2">
                     <Icons.DollarSign />
                     <span>Est. Budget: <span className="font-semibold text-gray-900">{lead.budget}</span></span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Icons.Briefcase />
+                    <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                      {lead.category.join(', ')}
+                    </span>
                   </div>
                 </div>
               </div>
